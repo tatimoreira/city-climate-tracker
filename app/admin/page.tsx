@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
-import { deleteAction } from "@/lib/actions";
 import Link from "next/link";
+import DeleteActionButton from "@/app/components/DeleteActionButton";
 
 const SECTOR_COLORS: Record<string, string> = {
   transport: "bg-blue-100 text-blue-800",
@@ -94,12 +94,7 @@ export default async function AdminPage() {
                   <Link href={`/admin/actions/${a.id}/edit`} className="text-blue-600 hover:underline mr-3">
                     Edit
                   </Link>
-                  <form action={deleteAction} className="inline">
-                    <input type="hidden" name="id" value={a.id} />
-                    <button type="submit" className="text-red-500 hover:underline" onClick={(e) => { if (!confirm("Delete this action?")) e.preventDefault(); }}>
-                      Delete
-                    </button>
-                  </form>
+                  <DeleteActionButton id={a.id} />
                 </td>
               </tr>
             ))}

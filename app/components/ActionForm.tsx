@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 
 const SECTORS = ["transport", "energy", "buildings", "waste", "land use"] as const;
 const STATUSES = ["planned", "in_progress", "completed"] as const;
@@ -19,11 +19,22 @@ type Props = {
   submitLabel?: string;
 };
 
-export default function ActionForm({ action, cityId, defaults = {}, submitLabel = "Save" }: Props) {
-  const [, dispatch, pending] = useActionState(action, undefined);
-
+function SubmitButton({ label }: { label: string }) {
+  const { pending } = useFormStatus();
   return (
-    <form action={dispatch} className="space-y-4 max-w-lg">
+    <button
+      type="submit"
+      disabled={pending}
+      className="bg-green-600 text-white px-4 py-2 rounded text-sm font-medium hover:bg-green-700 disabled:opacity-50"
+    >
+      {pending ? "Saving…" : label}
+    </button>
+  );
+}
+
+export default function ActionForm({ action, cityId, defaults = {}, submitLabel = "Save" }: Props) {
+  return (
+    <form action={action} className="space-y-4 max-w-lg">
       {defaults.id && <input type="hidden" name="id" value={defaults.id} />}
       <input type="hidden" name="cityId" value={cityId} />
 
@@ -94,13 +105,7 @@ export default function ActionForm({ action, cityId, defaults = {}, submitLabel 
       </div>
 
       <div className="flex gap-3 pt-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className="bg-green-600 text-white px-4 py-2 rounded text-sm font-medium hover:bg-green-700 disabled:opacity-50"
-        >
-          {pending ? "Saving…" : submitLabel}
-        </button>
+        <SubmitButton label={submitLabel} />
         <a href="/admin" className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900">
           Cancel
         </a>
