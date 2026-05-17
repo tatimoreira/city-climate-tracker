@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import Link from "next/link";
 import DeleteActionButton from "@/app/components/DeleteActionButton";
+import SignOutButton from "@/app/components/SignOutButton";
 
 const SECTOR_COLORS: Record<string, string> = {
   transport: "bg-blue-100 text-blue-800",
@@ -46,6 +47,7 @@ export default async function AdminPage() {
               </Link>
             </>
           )}
+          <SignOutButton />
           <Link href="/" className="text-sm text-gray-500 px-3 py-2 hover:text-gray-900">
             Public View →
           </Link>
