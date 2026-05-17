@@ -5,28 +5,50 @@ import { redirect } from "next/navigation";
 import { db } from "./db";
 
 // City
-export async function upsertCity(formData: FormData) {
-  const id = formData.get("id") ? Number(formData.get("id")) : null;
-  const data = {
-    name: String(formData.get("name")),
-    baselineEmissions: Number(formData.get("baselineEmissions")),
-    targetYear: Number(formData.get("targetYear")),
-  };
-  if (id) {
-    await db.city.update({ where: { id }, data });
-  } else {
-    await db.city.create({ data });
-  }
-  revalidatePath("/admin/settings");
+export async function createCity(formData: FormData) {
+  const city = await db.city.create({
+    data: {
+      name: String(formData.get("name")),
+      baselineEmissions: Number(formData.get("baselineEmissions")),
+      targetYear: Number(formData.get("targetYear")),
+    },
+  });
+  revalidatePath("/admin");
+  revalidatePath("/");
+  redirect(`/admin/cities/${city.id}`);
+}
+
+export async function updateCity(formData: FormData) {
+  const id = Number(formData.get("id"));
+  await db.city.update({
+    where: { id },
+    data: {
+      name: String(formData.get("name")),
+      baselineEmissions: Number(formData.get("baselineEmissions")),
+      targetYear: Number(formData.get("targetYear")),
+    },
+  });
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath(`/admin/cities/${id}`);
+  revalidatePath(`/cities/${id}`);
+  redirect(`/admin/cities/${id}`);
+}
+
+export async function deleteCity(formData: FormData) {
+  const id = Number(formData.get("id"));
+  await db.city.delete({ where: { id } });
+  revalidatePath("/admin");
   revalidatePath("/");
   redirect("/admin");
 }
 
 // Actions
 export async function createAction(formData: FormData) {
+  const cityId = Number(formData.get("cityId"));
   await db.climateAction.create({
     data: {
-      cityId: Number(formData.get("cityId")),
+      cityId,
       title: String(formData.get("title")),
       sector: String(formData.get("sector")),
       estimatedReduction: Number(formData.get("estimatedReduction")),
@@ -34,13 +56,14 @@ export async function createAction(formData: FormData) {
       startYear: Number(formData.get("startYear")),
     },
   });
-  revalidatePath("/admin");
-  revalidatePath("/");
-  redirect("/admin");
+  revalidatePath(`/admin/cities/${cityId}`);
+  revalidatePath(`/cities/${cityId}`);
+  redirect(`/admin/cities/${cityId}`);
 }
 
 export async function updateAction(formData: FormData) {
   const id = Number(formData.get("id"));
+  const cityId = Number(formData.get("cityId"));
   await db.climateAction.update({
     where: { id },
     data: {
@@ -51,22 +74,24 @@ export async function updateAction(formData: FormData) {
       startYear: Number(formData.get("startYear")),
     },
   });
-  revalidatePath("/admin");
-  revalidatePath("/");
-  redirect("/admin");
+  revalidatePath(`/admin/cities/${cityId}`);
+  revalidatePath(`/cities/${cityId}`);
+  redirect(`/admin/cities/${cityId}`);
 }
 
 export async function deleteAction(formData: FormData) {
   const id = Number(formData.get("id"));
+  const cityId = Number(formData.get("cityId"));
   await db.climateAction.delete({ where: { id } });
-  revalidatePath("/admin");
-  revalidatePath("/");
+  revalidatePath(`/admin/cities/${cityId}`);
+  revalidatePath(`/cities/${cityId}`);
 }
 
 export async function importAction(formData: FormData) {
+  const cityId = Number(formData.get("cityId"));
   await db.climateAction.create({
     data: {
-      cityId: Number(formData.get("cityId")),
+      cityId,
       title: String(formData.get("title")),
       sector: String(formData.get("sector")),
       estimatedReduction: Number(formData.get("estimatedReduction")),
@@ -74,7 +99,7 @@ export async function importAction(formData: FormData) {
       startYear: Number(formData.get("startYear")),
     },
   });
-  revalidatePath("/admin");
-  revalidatePath("/");
-  redirect("/admin");
+  revalidatePath(`/admin/cities/${cityId}`);
+  revalidatePath(`/cities/${cityId}`);
+  redirect(`/admin/cities/${cityId}`);
 }

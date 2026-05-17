@@ -11,13 +11,15 @@ export async function POST(req: NextRequest) {
 
   const currentYear = new Date().getFullYear();
 
-  const message = await client.messages.create({
-    model: "claude-haiku-4-5-20251001",
-    max_tokens: 512,
-    messages: [
-      {
-        role: "user",
-        content: `Extract a climate action from the following text and return ONLY a JSON object with these fields:
+  let message;
+  try {
+    message = await client.messages.create({
+      model: "claude-haiku-4-5-20251001",
+      max_tokens: 512,
+      messages: [
+        {
+          role: "user",
+          content: `Extract a climate action from the following text and return ONLY a JSON object with these fields:
 - title: string (concise name for the action)
 - sector: one of "transport", "energy", "buildings", "waste", "land use"
 - estimatedReduction: number (estimated annual CO2 reduction in tons/year; use 0 if unknown)
@@ -30,9 +32,17 @@ ${text}
 """
 
 Respond with only the JSON object, no explanation.`,
-      },
-    ],
-  });
+        },
+      ],
+    });
+  } catch (e) {
+    let msg = "AI extraction failed. Please try again.";
+    if (e instanceof Error) {
+      const match = e.message.match(/"message":"([^"]+)"/);
+      msg = match ? match[1] : e.message;
+    }
+    return NextResponse.json({ error: msg }, { status: 502 });
+  }
 
   const raw = message.content[0].type === "text" ? message.content[0].text : "";
 
