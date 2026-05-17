@@ -1,0 +1,47 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { NextRequest, NextResponse } from "next/server";
+
+const client = new Anthropic();
+
+export async function POST(req: NextRequest) {
+  const { text } = await req.json();
+  if (!text || typeof text !== "string") {
+    return NextResponse.json({ error: "text is required" }, { status: 400 });
+  }
+
+  const currentYear = new Date().getFullYear();
+
+  const message = await client.messages.create({
+    model: "claude-haiku-4-5-20251001",
+    max_tokens: 512,
+    messages: [
+      {
+        role: "user",
+        content: `Extract a climate action from the following text and return ONLY a JSON object with these fields:
+- title: string (concise name for the action)
+- sector: one of "transport", "energy", "buildings", "waste", "land use"
+- estimatedReduction: number (estimated annual CO2 reduction in tons/year; use 0 if unknown)
+- status: one of "planned", "in_progress", "completed"
+- startYear: number (4-digit year; use ${currentYear} if unknown)
+
+Text:
+"""
+${text}
+"""
+
+Respond with only the JSON object, no explanation.`,
+      },
+    ],
+  });
+
+  const raw = message.content[0].type === "text" ? message.content[0].text : "";
+
+  try {
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error("No JSON found");
+    const parsed = JSON.parse(jsonMatch[0]);
+    return NextResponse.json(parsed);
+  } catch {
+    return NextResponse.json({ error: "Failed to parse LLM response", raw }, { status: 422 });
+  }
+}
