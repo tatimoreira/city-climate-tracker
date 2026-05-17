@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import EmissionsChart from "@/app/components/EmissionsChart";
+import FilteredPublicActions from "@/app/components/FilteredPublicActions";
 
 const SECTORS = ["transport", "energy", "buildings", "waste", "land use"] as const;
 
@@ -13,19 +14,6 @@ const SECTOR_COLORS: Record<string, string> = {
   "land use": "bg-green-500",
 };
 
-const SECTOR_LABEL_COLORS: Record<string, string> = {
-  transport: "bg-blue-100 text-blue-800",
-  energy: "bg-yellow-100 text-yellow-800",
-  buildings: "bg-orange-100 text-orange-800",
-  waste: "bg-red-100 text-red-800",
-  "land use": "bg-green-100 text-green-800",
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  planned: "bg-gray-100 text-gray-700",
-  in_progress: "bg-blue-100 text-blue-700",
-  completed: "bg-green-100 text-green-700",
-};
 
 export default async function CityDashboardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -118,30 +106,7 @@ export default async function CityDashboardPage({ params }: { params: Promise<{ 
         </div>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-lg p-4">
-        <h2 className="text-sm font-semibold text-gray-700 mb-4 uppercase tracking-wide">
-          All Actions ({city.actions.length})
-        </h2>
-        {city.actions.length === 0 ? (
-          <p className="text-sm text-gray-400">No actions yet.</p>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {city.actions.map((a) => (
-              <div key={a.id} className="py-3 flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm font-medium text-gray-900">{a.title}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">Started {a.startYear}</p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className={`px-2 py-0.5 rounded text-xs font-medium ${SECTOR_LABEL_COLORS[a.sector] ?? "bg-gray-100"}`}>{a.sector}</span>
-                  <span className={`px-2 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[a.status] ?? "bg-gray-100"}`}>{a.status.replace("_", " ")}</span>
-                  <span className="text-xs tabular-nums text-gray-600 font-medium">{a.estimatedReduction.toLocaleString()} t/yr</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <FilteredPublicActions actions={city.actions} />
     </div>
   );
 }

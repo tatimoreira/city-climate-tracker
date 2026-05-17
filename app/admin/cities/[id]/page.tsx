@@ -1,21 +1,7 @@
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import DeleteActionButton from "@/app/components/DeleteActionButton";
-
-const SECTOR_COLORS: Record<string, string> = {
-  transport: "bg-blue-100 text-blue-800",
-  energy: "bg-yellow-100 text-yellow-800",
-  buildings: "bg-orange-100 text-orange-800",
-  waste: "bg-red-100 text-red-800",
-  "land use": "bg-green-100 text-green-800",
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  planned: "bg-gray-100 text-gray-700",
-  in_progress: "bg-blue-100 text-blue-700",
-  completed: "bg-green-100 text-green-700",
-};
+import FilteredAdminActions from "@/app/components/FilteredAdminActions";
 
 export default async function AdminCityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -48,57 +34,10 @@ export default async function AdminCityPage({ params }: { params: Promise<{ id: 
         </div>
       </div>
 
-      {city.actions.length === 0 && (
+      {city.actions.length === 0 ? (
         <p className="text-gray-500 text-sm">No actions yet. Add one or import from text.</p>
-      )}
-
-      {city.actions.length > 0 && (
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="border-b border-gray-200 text-left text-xs text-gray-500 uppercase tracking-wide">
-              <th className="pb-2 pr-4 font-medium">Title</th>
-              <th className="pb-2 pr-4 font-medium">Sector</th>
-              <th className="pb-2 pr-4 font-medium text-right">CO₂ Reduction</th>
-              <th className="pb-2 pr-4 font-medium">Status</th>
-              <th className="pb-2 pr-4 font-medium">Start</th>
-              <th className="pb-2 font-medium"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {city.actions.map((a) => (
-              <tr key={a.id} className="hover:bg-gray-50">
-                <td className="py-3 pr-4 font-medium text-gray-900">{a.title}</td>
-                <td className="py-3 pr-4">
-                  <span className={`px-2 py-0.5 rounded text-xs font-medium ${SECTOR_COLORS[a.sector] ?? "bg-gray-100 text-gray-700"}`}>
-                    {a.sector}
-                  </span>
-                </td>
-                <td className="py-3 pr-4 text-right tabular-nums">{a.estimatedReduction.toLocaleString()} t</td>
-                <td className="py-3 pr-4">
-                  <span className={`px-2 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[a.status] ?? "bg-gray-100"}`}>
-                    {a.status.replace("_", " ")}
-                  </span>
-                </td>
-                <td className="py-3 pr-4 text-gray-500">{a.startYear}</td>
-                <td className="py-3 text-right">
-                  <Link href={`/admin/cities/${city.id}/actions/${a.id}/edit`} className="text-blue-600 hover:underline mr-3">
-                    Edit
-                  </Link>
-                  <DeleteActionButton id={a.id} cityId={city.id} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t-2 border-gray-200">
-              <td colSpan={2} className="pt-3 text-xs text-gray-500 uppercase tracking-wide font-medium">Total</td>
-              <td className="pt-3 text-right font-semibold tabular-nums">
-                {city.actions.reduce((s, a) => s + a.estimatedReduction, 0).toLocaleString()} t
-              </td>
-              <td colSpan={3} />
-            </tr>
-          </tfoot>
-        </table>
+      ) : (
+        <FilteredAdminActions actions={city.actions} cityId={city.id} />
       )}
     </div>
   );
