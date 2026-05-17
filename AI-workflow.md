@@ -188,3 +188,69 @@ Human is always in the loop — AI output is never persisted without explicit ad
 | Docs + polish | 30 min | ongoing |
 
 Prisma 7's breaking changes were the main time sink. Once the adapter pattern was understood, subsequent code generation was fast and mostly correct on the first pass.
+
+---
+
+## Test Plan
+
+Manual test cases for each feature area. All tests use the Greenville seed dataset (500,000 t baseline, 2035 target, 6 actions totalling 128,000 t/yr).
+
+### 1. Public Dashboard (`/`)
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| 1.1 | Dashboard loads with data | Open `/` | Shows "Greenville", baseline 500k t, total 128k t, target 2035 |
+| 1.2 | On-track indicator | Open `/` | Green card — 128k t/yr > 55,556 t/yr required |
+| 1.3 | Progress bar | Open `/` | Bar at ~25.6% of baseline |
+| 1.4 | Sector breakdown | Open `/` | 5 sectors shown with proportional bars (transport, energy, buildings, waste, land use) |
+| 1.5 | Action list | Open `/` | All 6 actions listed with sector badge, status badge, and reduction figure |
+| 1.6 | No city configured | Delete city via DB, open `/` | Shows "No city data available yet" message |
+
+### 2. Admin — City Settings (`/admin/settings`)
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| 2.1 | Edit city | Change name to "Springfield", save | Redirects to `/admin`, header shows "Springfield" |
+| 2.2 | Update baseline | Change to 1,000,000, save | Public dashboard recalculates progress % |
+| 2.3 | Update target year | Change to 2030, save | On-track indicator recalculates |
+| 2.4 | Required fields | Submit empty name | Browser validation blocks submit |
+
+### 3. Admin — Action CRUD (`/admin`)
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| 3.1 | View actions | Open `/admin` | Table shows all 6 Greenville actions with sector/status badges |
+| 3.2 | Add action | Click "+ Add Action", fill form, save | New row appears in table, total reduction updates |
+| 3.3 | Edit action | Click "Edit" on any action, change title, save | Table reflects updated title |
+| 3.4 | Change status | Edit action, change status to "completed", save | Status badge updates |
+| 3.5 | Delete action | Click "Delete", confirm | Action removed from table, total reduction updates |
+| 3.6 | Cancel delete | Click "Delete", dismiss confirm dialog | Action remains in table |
+| 3.7 | Required fields | Submit add form with empty title | Browser validation blocks submit |
+| 3.8 | No city | Access `/admin` with no city configured | Shows "Set up a city first" warning |
+
+### 4. LLM Import (`/admin/import`)
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| 4.1 | Happy path | Paste: *"The city will launch 50 EV charging stations across public lots starting 2025, cutting transport emissions by 20,000 tons/yr"*, click Extract | Review form pre-filled: sector=transport, reduction=20000, startYear=2025 |
+| 4.2 | Vague text | Paste: *"We plan to do something green next year"* | Extracts best guess; reduction likely 0; admin can correct |
+| 4.3 | Review and edit | Extract any text, change the sector in the review form, save | Saved action uses the edited sector, not the AI guess |
+| 4.4 | Discard | Extract text, click "Discard" | Review form disappears, no action saved |
+| 4.5 | Empty input | Leave textarea blank | "Extract with AI" button is disabled |
+| 4.6 | API error | Use invalid API key | Red error box shows readable message, not raw JSON |
+
+### 5. Edge Cases
+
+| # | Scenario | Expected |
+|---|----------|----------|
+| 5.1 | Zero actions | Progress bar at 0%, sector breakdown empty, on-track red |
+| 5.2 | Target year = current year | `yearsLeft = 1`, threshold = full baseline — almost certainly off-track |
+| 5.3 | Reductions exceed baseline | Progress bar capped at 100%, on-track green |
+| 5.4 | Non-existent action edit | `/admin/actions/9999/edit` | Next.js `notFound()` → 404 page |
+
+### Known Limitations (out of scope for this exercise)
+
+- **On-track logic** treats all actions equally regardless of status — a "planned" action counts the same as "completed". A production version would weight by status or project year-by-year.
+- **Single city** — no multi-city support (listed as stretch goal).
+- **No authentication** — admin routes are publicly accessible (listed as stretch goal).
+- **LLM extraction** falls back to 0 for unknown reductions rather than prompting the user to estimate.
