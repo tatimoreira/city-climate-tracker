@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# City Climate Action Tracker
 
-## Getting Started
+A web app for city climate teams to manage climate actions and for the public to track progress toward net zero.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router, Server Actions, TypeScript)
+- **Tailwind CSS 4**
+- **Prisma 7** + SQLite (via libsql adapter)
+- **Anthropic API** (claude-haiku — free-text action extraction)
+
+## Setup
 
 ```bash
+npm install
+npx prisma migrate dev
+npm run db:seed      # loads sample San Jose data
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Add your `ANTHROPIC_API_KEY` to `.env` before running.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Open [http://localhost:3000](http://localhost:3000) for the public dashboard.  
+Open [http://localhost:3000/admin](http://localhost:3000/admin) for the admin panel.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Features
 
-## Learn More
+### Admin (`/admin`)
+- **City settings** — set baseline emissions and net zero target year
+- **Action CRUD** — add, edit, delete climate actions (title, sector, reduction, status, start year)
+- **AI import** — paste free text from a policy doc; Claude extracts a structured action for review before saving
 
-To learn more about Next.js, take a look at the following resources:
+### Public (`/`)
+- Summary cards: baseline emissions, total planned reduction, on-track status (green/red)
+- Progress bar toward net zero
+- Sector breakdown with proportional bars
+- Full action list with sector and status badges
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment Variables
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | SQLite path, e.g. `file:./dev.db` |
+| `ANTHROPIC_API_KEY` | Required for the AI import feature |
 
-## Deploy on Vercel
+## AI Workflow
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [AI-workflow.md](./AI-workflow.md) for a full account of how AI tools were used, which outputs were accepted, and where corrections were needed.
