@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import EmissionsChart from "@/app/components/EmissionsChart";
 
 const SECTORS = ["transport", "energy", "buildings", "waste", "land use"] as const;
 
@@ -90,6 +91,12 @@ export default async function CityDashboardPage({ params }: { params: Promise<{ 
           <span>{(city.baselineEmissions / 1_000).toLocaleString()}k tons (baseline)</span>
         </div>
       </div>
+
+      <EmissionsChart
+        baselineEmissions={city.baselineEmissions}
+        targetYear={city.targetYear}
+        actions={city.actions}
+      />
 
       <div className="bg-white border border-gray-200 rounded-lg p-4 mb-8">
         <h2 className="text-sm font-semibold text-gray-700 mb-4 uppercase tracking-wide">Reduction by Sector</h2>
