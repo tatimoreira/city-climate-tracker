@@ -3,6 +3,31 @@ import { NextRequest, NextResponse } from "next/server";
 
 const client = new Anthropic();
 
+const VALID_SECTORS = ["transport", "energy", "buildings", "waste", "land use"] as const;
+const VALID_STATUSES = ["planned", "in_progress", "completed"] as const;
+
+function sanitize(parsed: Record<string, unknown>, currentYear: number) {
+  return {
+    title: typeof parsed.title === "string" && parsed.title.trim()
+      ? parsed.title.trim().slice(0, 200)
+      : "Untitled action",
+    sector: VALID_SECTORS.includes(parsed.sector as typeof VALID_SECTORS[number])
+      ? parsed.sector as string
+      : "transport",
+    estimatedReduction: typeof parsed.estimatedReduction === "number" && parsed.estimatedReduction >= 0
+      ? Math.round(parsed.estimatedReduction)
+      : 0,
+    status: VALID_STATUSES.includes(parsed.status as typeof VALID_STATUSES[number])
+      ? parsed.status as string
+      : "planned",
+    startYear: typeof parsed.startYear === "number"
+      && parsed.startYear >= 2000
+      && parsed.startYear <= 2100
+      ? Math.round(parsed.startYear)
+      : currentYear,
+  };
+}
+
 export async function POST(req: NextRequest) {
   const { text } = await req.json();
   if (!text || typeof text !== "string") {
@@ -56,7 +81,7 @@ Respond with only the JSON object, no explanation.`,
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error("No JSON found");
     const parsed = JSON.parse(jsonMatch[0]);
-    return NextResponse.json(parsed);
+    return NextResponse.json(sanitize(parsed, currentYear));
   } catch {
     return NextResponse.json({ error: "Failed to parse LLM response", raw }, { status: 422 });
   }
