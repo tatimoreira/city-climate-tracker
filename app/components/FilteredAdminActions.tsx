@@ -31,22 +31,62 @@ type Action = {
   startYear: number;
 };
 
+type SortKey = "title" | "sector" | "estimatedReduction" | "status" | "startYear";
+type SortDir = "asc" | "desc";
+
+function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
+  if (!active) return <span className="ml-1 text-gray-300">↕</span>;
+  return <span className="ml-1 text-gray-600">{dir === "asc" ? "↑" : "↓"}</span>;
+}
+
 export default function FilteredAdminActions({ actions, cityId }: { actions: Action[]; cityId: number }) {
   const [search, setSearch] = useState("");
   const [sector, setSector] = useState("");
   const [status, setStatus] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("startYear");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
+
+  function handleSort(key: SortKey) {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  }
 
   const filtered = useMemo(() => {
-    return actions.filter((a) => {
+    const result = actions.filter((a) => {
       const matchSearch = a.title.toLowerCase().includes(search.toLowerCase());
       const matchSector = sector === "" || a.sector === sector;
       const matchStatus = status === "" || a.status === status;
       return matchSearch && matchSector && matchStatus;
     });
-  }, [actions, search, sector, status]);
+
+    result.sort((a, b) => {
+      const av = a[sortKey];
+      const bv = b[sortKey];
+      const cmp = typeof av === "number" && typeof bv === "number"
+        ? av - bv
+        : String(av).localeCompare(String(bv));
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+
+    return result;
+  }, [actions, search, sector, status, sortKey, sortDir]);
 
   const hasFilters = search !== "" || sector !== "" || status !== "";
   const total = filtered.reduce((s, a) => s + a.estimatedReduction, 0);
+
+  const th = (label: string, key: SortKey, className = "") => (
+    <th
+      className={`pb-2 pr-4 font-medium cursor-pointer select-none hover:text-gray-800 ${className}`}
+      onClick={() => handleSort(key)}
+    >
+      {label}
+      <SortIcon active={sortKey === key} dir={sortDir} />
+    </th>
+  );
 
   return (
     <>
@@ -101,11 +141,17 @@ export default function FilteredAdminActions({ actions, cityId }: { actions: Act
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr className="border-b border-gray-200 text-left text-xs text-gray-500 uppercase tracking-wide">
-              <th className="pb-2 pr-4 font-medium">Title</th>
-              <th className="pb-2 pr-4 font-medium">Sector</th>
-              <th className="pb-2 pr-4 font-medium text-right">CO₂ Reduction</th>
-              <th className="pb-2 pr-4 font-medium">Status</th>
-              <th className="pb-2 pr-4 font-medium">Start</th>
+              {th("Title", "title")}
+              {th("Sector", "sector")}
+              <th
+                className="pb-2 pr-4 font-medium text-right cursor-pointer select-none hover:text-gray-800"
+                onClick={() => handleSort("estimatedReduction")}
+              >
+                CO₂ Reduction
+                <SortIcon active={sortKey === "estimatedReduction"} dir={sortDir} />
+              </th>
+              {th("Status", "status")}
+              {th("Start", "startYear")}
               <th className="pb-2 font-medium"></th>
             </tr>
           </thead>
