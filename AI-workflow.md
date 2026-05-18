@@ -2,15 +2,15 @@
 
 ## Overview
 
-This document captures how AI tools were used throughout the development of the City Climate Action Tracker, including prompts, decisions, where AI output was accepted as-is, and where it needed correction.
+This document captures how AI tools were used throughout the development of the City Climate Action Tracker — architecture decisions, prompts, what was accepted as-is, what needed correction, and a full manual test plan.
 
 ---
 
 ## Tool Setup
 
-- **AI coding assistant**: Claude Code (claude-sonnet-4-6) via the CLI
-- **LLM API for feature**: Anthropic API (`claude-haiku-4-5-20251001`)
-- **Workflow**: Conversational pair-programming — architecture first, then iterative implementation with commits at meaningful milestones
+- **AI coding assistant**: Claude Code (claude-sonnet-4-6) via CLI — conversational pair-programming
+- **LLM API for feature**: Anthropic API (`claude-haiku-4-5-20251001`) — free-text action extraction
+- **Workflow**: Architecture first → iterative implementation → commit at each meaningful milestone
 
 ---
 
@@ -19,42 +19,39 @@ This document captures how AI tools were used throughout the development of the 
 **AI role**: Brainstorming and decision support  
 **Human role**: Final decision
 
-Before writing any code, Claude was asked to present architecture options with time estimates. Three options were surfaced:
-- Option A: Next.js App Router + TypeScript + Tailwind + Prisma/SQLite + Anthropic
-- Option B: Vite + React SPA + Express proxy
-- Option C: Remix (familiar from existing portfolio)
+Before writing any code, Claude presented three architecture options with time estimates:
 
-**Decision**: Option A was chosen because it matches OEF's tech stack (Next.js, React, TypeScript) and App Router's Server Actions eliminate the need for a separate API layer for LLM calls.
+- **Option A**: Next.js App Router + TypeScript + Tailwind + Prisma/SQLite + Anthropic ✅ chosen
+- **Option B**: Vite + React SPA + Express proxy
+- **Option C**: Remix (familiar from existing portfolio)
 
-**Prompt used**:
-> "I have an assignment for a recruitment process, I want you to provide architecture approaches with time estimates and start to document all the AI usage and flow into an AI-workflow.md file…"
+**Decision**: Option A matches OEF's tech stack (Next.js, React, TypeScript). App Router Server Actions eliminate the need for a separate API layer for LLM calls.
 
 **AI output accepted as-is**: The three-option breakdown and time estimate table.  
-**Human decision**: Chose Option A over the others.
+**Human decision**: Chose Option A.
 
 ---
 
 ## Phase 2 — Project Scaffold & Data Layer
 
 **AI role**: Code generation  
-**Human role**: Review, correction of tool/version issues
+**Human role**: Review, correction of version-specific issues
 
 Claude scaffolded the Next.js project, initialized Prisma 7, and defined the data schema (`City`, `ClimateAction` models).
 
-### Unexpected issues encountered (and how they were resolved)
+### Issues encountered
 
 **Issue 1 — Prisma 7 breaking changes**  
-Prisma 7 no longer accepts `url` in `schema.prisma`. The `url` must live in `prisma.config.ts`, and the `PrismaClient` constructor requires a driver adapter instead of a connection string.
+Prisma 7 no longer accepts `url` in `schema.prisma`. The `url` must live in `prisma.config.ts`, and `PrismaClient` requires a driver adapter instead of a connection string.
 
 - AI initially generated Prisma 5-style config
-- Required two correction cycles: first moving `url` to `prisma.config.ts`, then discovering `Datasource` type doesn't support `adapter` — only the `PrismaClient` constructor does
-- Resolution: `PrismaLibSql` adapter passed to `PrismaClient({ adapter })` in `lib/db.ts`; `prisma.config.ts` uses `url` for migrations only
+- Required two correction cycles to discover the correct split: `prisma.config.ts` holds the URL for migrations; `lib/db.ts` passes `PrismaLibSql` adapter to `PrismaClient({ adapter })`
 
 **Issue 2 — Generated Prisma client path**  
-Prisma 7 generates to `app/generated/prisma/` with no `index.ts`. Import needed to be `../app/generated/prisma/client` (relative), not `@/generated/prisma`.
+Prisma 7 generates to `app/generated/prisma/` with no `index.ts`. Import required the explicit `../app/generated/prisma/client` relative path.
 
 **Issue 3 — Two SQLite files**  
-Seed script initially pointed to `file:./prisma/dev.db` while migrations used `file:./dev.db`. Fixed by aligning both to `file:./dev.db` per the `.env` value.
+Seed script initially pointed to `file:./prisma/dev.db` while migrations used `file:./dev.db`. Aligned both to `file:./dev.db`.
 
 **AI output accepted as-is**: Schema models, seed data shape, migration workflow  
 **AI output corrected**: Prisma config structure (3 iterations), import paths, DB URL consistency
@@ -66,22 +63,16 @@ Seed script initially pointed to `file:./prisma/dev.db` while migrations used `f
 **AI role**: Code generation  
 **Human role**: Review
 
-Claude generated:
-- `lib/actions.ts` — all server actions (`upsertCity`, `createAction`, `updateAction`, `deleteAction`, `importAction`)
-- `app/admin/page.tsx` — action list table with edit/delete
-- `app/admin/settings/page.tsx` — city settings form
-- `app/admin/actions/new/page.tsx` — new action form
-- `app/admin/actions/[id]/edit/page.tsx` — edit action form
-- `app/components/ActionForm.tsx` — shared form component
+Claude generated server actions (`createCity`, `updateCity`, `deleteCity`, `createAction`, `updateAction`, `deleteAction`, `importAction`) and all admin pages.
 
 **Issue — `useActionState` wrong signature**  
-`ActionForm` initially used `useActionState(action, undefined)` but server actions that accept `FormData` don't match the `useActionState` type signature (which expects `(prevState, payload)`). Since our actions always redirect on success, `useActionState` was unnecessary. Replaced with `useFormStatus()` in a `SubmitButton` sub-component.
+`ActionForm` initially used `useActionState(action, undefined)` but server actions accepting `FormData` don't match the `useActionState` type signature. Since actions always redirect on success, replaced with `useFormStatus()` in a `SubmitButton` sub-component.
 
 **Issue — Event handler in Server Component**  
 The delete button's `onClick` confirm dialog can't live in a server component. Extracted to `DeleteActionButton` client component.
 
 **AI output accepted as-is**: All form structure, server action logic, table layout  
-**AI output corrected**: `useActionState` → `useFormStatus`, extracted delete button to client component
+**AI output corrected**: `useActionState` → `useFormStatus`, delete button extracted to client component
 
 ---
 
@@ -90,31 +81,28 @@ The delete button's `onClick` confirm dialog can't live in a server component. E
 **AI role**: Code generation + prompt engineering  
 **Human role**: Review of extraction prompt quality
 
-### API Route (`app/api/extract-action/route.ts`)
-
-Claude generated the Anthropic API call. Key decisions in the extraction prompt:
+### Extraction prompt
 
 ```
 Extract a climate action from the following text and return ONLY a JSON object with these fields:
 - title: string (concise name for the action)
 - sector: one of "transport", "energy", "buildings", "waste", "land use"
-- estimatedReduction: number (estimated annual CO2 reduction in tons/year; use 0 if unknown)
+- estimatedReduction: number (annual CO2 reduction in tons/year; use 0 if unknown)
 - status: one of "planned", "in_progress", "completed"
 - startYear: number (4-digit year; use {currentYear} if unknown)
 ```
 
 **Design decisions**:
-- Used `claude-haiku-4-5-20251001` (fastest/cheapest for structured extraction)
-- Instructed model to use `0` for unknown reductions rather than null (avoids type issues)
-- Regex match `\{[\s\S]*\}` to extract JSON even if model adds surrounding text
-- Admin must review and edit before saving — AI output is never saved directly
+- `claude-haiku-4-5-20251001` — fastest and cheapest model, sufficient for structured extraction
+- `estimatedReduction` defaults to `0` if unknown (avoids null type issues)
+- Regex `\{[\s\S]*\}` extracts JSON even if the model adds surrounding text
+- Admin always reviews and edits before saving — AI output is never persisted directly
 
-### Import UI (`app/admin/import/ImportClient.tsx`)
+**Issue — blank 500 on API errors**  
+The route initially let Anthropic SDK exceptions propagate unhandled, causing an empty 500 response and "Unexpected end of JSON input" in the browser. Fixed by wrapping the API call in try/catch and returning a proper JSON error response. The error message is also cleaned up — only the human-readable part of the Anthropic error string is surfaced.
 
-Client component with three states: input → loading → review form. The review form is pre-filled with extracted values but fully editable before the admin commits.
-
-**AI output accepted as-is**: Full extraction route and client component  
-**No corrections needed** in this phase
+**AI output accepted as-is**: Extraction route structure and ImportClient component  
+**AI output corrected**: Error handling added, error message formatting improved
 
 ---
 
@@ -123,11 +111,7 @@ Client component with three states: input → loading → review form. The revie
 **AI role**: Code generation  
 **Human role**: Review of on-track logic
 
-Claude generated the full public dashboard including:
-- Summary cards (baseline, total reduction, target year with on-track color)
-- Progress bar
-- Sector breakdown with proportional bars
-- Full action list with sector/status badges
+Claude generated the full public dashboard with summary cards, progress bar, sector breakdown bars, and action list.
 
 **On-track logic**:
 ```
@@ -135,10 +119,94 @@ requiredReductionPerYear = baselineEmissions / yearsLeft
 onTrack = totalReduction >= requiredReductionPerYear
 ```
 
-This is a simplified linear model — it asks "does the sum of all planned reductions meet the pace needed to reach zero by the target year?" A more precise model would account for which actions are completed vs. planned and project year-by-year.
+Simplified linear model — checks if the sum of all planned reductions meets the pace needed to reach zero by target year. Does not weight by action status.
 
-**AI output accepted as-is**: Full dashboard layout and logic  
-**Known limitation documented**: On-track calculation treats all actions equally regardless of status
+**AI output accepted as-is**: Full dashboard layout and logic
+
+---
+
+## Phase 6 — Admin Authentication
+
+**AI role**: Code generation  
+**Human role**: Review
+
+Added Auth.js v5 with a credentials provider. Username and password are stored in `.env`. All `/admin` routes are protected by `proxy.ts` (Next.js 16's successor to `middleware.ts`).
+
+**Issue — `middleware.ts` deprecation warning**  
+Next.js 16 renamed the convention from `middleware.ts` to `proxy.ts`. Renamed after the build warning appeared.
+
+**Issue — two `signOut` imports**  
+`signOut` from `@/auth` is server-side; `signOut` from `next-auth/react` is client-side. `SignOutButton` is a client component and must use the `/react` import. Initially confused the two.
+
+**AI output accepted as-is**: Auth config, login page, proxy middleware  
+**AI output corrected**: File renamed `middleware.ts` → `proxy.ts`, clarified client vs server `signOut` import
+
+---
+
+## Phase 7 — Multi-City Support
+
+**AI role**: Code generation  
+**Human role**: Review of route structure decision
+
+Refactored from single-city flat routes to city-scoped routes:
+
+```
+Before                          After
+──────                          ─────
+/                               /                    (city grid)
+/admin                          /cities/[id]         (public dashboard)
+/admin/settings                 /admin               (city list)
+/admin/actions/new              /admin/cities/new
+/admin/actions/[id]/edit        /admin/cities/[id]
+/admin/import                   /admin/cities/[id]/settings
+                                /admin/cities/[id]/actions/new
+                                /admin/cities/[id]/actions/[actionId]/edit
+                                /admin/cities/[id]/import
+```
+
+All server actions updated to redirect to city-scoped paths. `DeleteActionButton` updated to pass `cityId`. `DeleteCityButton` added as a new client component.
+
+**AI output accepted as-is**: Full route restructure, all new pages, updated actions  
+**No corrections needed** in this phase
+
+---
+
+## Phase 8 — Emissions Projection Chart
+
+**AI role**: Code generation  
+**Human role**: Review of chart data logic
+
+Added `EmissionsChart` client component using Recharts. Two lines:
+- **Required pace** (dashed grey): linear decline from baseline to 0 by target year
+- **Projected** (solid green): stepped — drops each year a new action starts
+
+Data calculation:
+```ts
+required = baseline * (1 - yearsElapsed / yearsTotal)   // smooth line
+projected = baseline - sum(actions where startYear <= year) // step function
+```
+
+**Issue — Recharts Tooltip `formatter` type**  
+Recharts' `Formatter` type is strict — `value` and `name` can be `undefined`. Required an `as any` cast on the formatter function to satisfy TypeScript without losing functionality.
+
+**AI output accepted as-is**: Chart component structure, data calculation logic  
+**AI output corrected**: Tooltip formatter type cast
+
+---
+
+## Phase 9 — Search, Filter & Sort
+
+**AI role**: Code generation  
+**Human role**: Review
+
+Two client components added:
+- `FilteredPublicActions` — search + sector + status filter on the public dashboard
+- `FilteredAdminActions` — same filters + sortable column headers on the admin table
+
+Sort state: `{ sortKey: SortKey, sortDir: "asc" | "desc" }`. Clicking an active column flips direction; clicking a new column resets to ascending. Sort applies after filtering. Default: start year ascending.
+
+**AI output accepted as-is**: Both components, full filter and sort logic  
+**No corrections needed** in this phase
 
 ---
 
@@ -158,7 +226,7 @@ Admin reviews, edits if needed, clicks Save
         ↓
 importAction (server action) → Prisma → SQLite
         ↓
-Redirect to /admin
+Redirect to /admin/cities/[id]
 ```
 
 Human is always in the loop — AI output is never persisted without explicit admin approval.
@@ -167,90 +235,122 @@ Human is always in the loop — AI output is never persisted without explicit ad
 
 ## What AI Accelerated
 
-- **Boilerplate elimination**: Project scaffold, Prisma schema, form components, and server actions were generated in minutes rather than hours
-- **Pattern consistency**: All CRUD forms follow the same shape without drift
+- **Boilerplate elimination**: Scaffold, schema, form components, and server actions generated in minutes rather than hours
+- **Pattern consistency**: All CRUD forms and routes follow the same shape without drift
+- **Refactoring at scale**: The multi-city route restructure (16 files changed) was generated correctly in one pass
 - **Prompt engineering**: The extraction prompt was reasoned through conversationally rather than by trial-and-error in isolation
 
 ## Where AI Needed Correction
 
-- **Version-specific APIs**: Prisma 7 breaking changes were not in training data; required iterative debugging
+- **Version-specific APIs**: Prisma 7 breaking changes were not in training data — required 3 correction cycles
 - **React 19 hooks**: `useActionState` type mismatch required understanding the difference between form actions and state reducers
 - **Next.js Server/Client boundary**: Event handlers in server components caught at build time
+- **Next.js 16 conventions**: `middleware.ts` → `proxy.ts` rename only surfaced as a build warning
+- **Recharts TypeScript**: Overly strict generic types on `Tooltip.formatter` required an `any` cast
 
 ## Time Breakdown (actual)
 
-| Phase | Planned | Actual |
-|-------|---------|--------|
-| Setup + schema + seed | 30 min | ~45 min (Prisma 7 issues) |
-| Admin CRUD | 75 min | ~40 min |
-| LLM import flow | 45 min | ~20 min |
-| Public dashboard | 60 min | ~25 min |
-| Docs + polish | 30 min | ongoing |
-
-Prisma 7's breaking changes were the main time sink. Once the adapter pattern was understood, subsequent code generation was fast and mostly correct on the first pass.
+| Phase | Work done |
+|-------|-----------|
+| Setup + schema + seed | ~45 min (Prisma 7 issues added 15 min) |
+| Admin CRUD | ~40 min |
+| LLM import flow | ~20 min |
+| Public dashboard | ~25 min |
+| Authentication | ~30 min |
+| Multi-city refactor | ~45 min |
+| Emissions chart | ~25 min |
+| Search, filter, sort | ~30 min |
+| Docs + README | ~20 min |
+| **Total** | **~5 hrs** |
 
 ---
 
 ## Test Plan
 
-Manual test cases for each feature area. All tests use the Greenville seed dataset (500,000 t baseline, 2035 target, 6 actions totalling 128,000 t/yr).
+Manual test cases. Seed data: Greenville (500k t, 2035), Riverside (1.2M t, 2040), Maplewood (280k t, 2032).
 
-### 1. Public Dashboard (`/`)
-
-| # | Scenario | Steps | Expected |
-|---|----------|-------|----------|
-| 1.1 | Dashboard loads with data | Open `/` | Shows "Greenville", baseline 500k t, total 128k t, target 2035 |
-| 1.2 | On-track indicator | Open `/` | Green card — 128k t/yr > 55,556 t/yr required |
-| 1.3 | Progress bar | Open `/` | Bar at ~25.6% of baseline |
-| 1.4 | Sector breakdown | Open `/` | 5 sectors shown with proportional bars (transport, energy, buildings, waste, land use) |
-| 1.5 | Action list | Open `/` | All 6 actions listed with sector badge, status badge, and reduction figure |
-| 1.6 | No city configured | Delete city via DB, open `/` | Shows "No city data available yet" message |
-
-### 2. Admin — City Settings (`/admin/settings`)
-
-| # | Scenario | Steps | Expected |
-|---|----------|-------|----------|
-| 2.1 | Edit city | Change name to "Springfield", save | Redirects to `/admin`, header shows "Springfield" |
-| 2.2 | Update baseline | Change to 1,000,000, save | Public dashboard recalculates progress % |
-| 2.3 | Update target year | Change to 2030, save | On-track indicator recalculates |
-| 2.4 | Required fields | Submit empty name | Browser validation blocks submit |
-
-### 3. Admin — Action CRUD (`/admin`)
-
-| # | Scenario | Steps | Expected |
-|---|----------|-------|----------|
-| 3.1 | View actions | Open `/admin` | Table shows all 6 Greenville actions with sector/status badges |
-| 3.2 | Add action | Click "+ Add Action", fill form, save | New row appears in table, total reduction updates |
-| 3.3 | Edit action | Click "Edit" on any action, change title, save | Table reflects updated title |
-| 3.4 | Change status | Edit action, change status to "completed", save | Status badge updates |
-| 3.5 | Delete action | Click "Delete", confirm | Action removed from table, total reduction updates |
-| 3.6 | Cancel delete | Click "Delete", dismiss confirm dialog | Action remains in table |
-| 3.7 | Required fields | Submit add form with empty title | Browser validation blocks submit |
-| 3.8 | No city | Access `/admin` with no city configured | Shows "Set up a city first" warning |
-
-### 4. LLM Import (`/admin/import`)
-
-| # | Scenario | Steps | Expected |
-|---|----------|-------|----------|
-| 4.1 | Happy path | Paste: *"The city will launch 50 EV charging stations across public lots starting 2025, cutting transport emissions by 20,000 tons/yr"*, click Extract | Review form pre-filled: sector=transport, reduction=20000, startYear=2025 |
-| 4.2 | Vague text | Paste: *"We plan to do something green next year"* | Extracts best guess; reduction likely 0; admin can correct |
-| 4.3 | Review and edit | Extract any text, change the sector in the review form, save | Saved action uses the edited sector, not the AI guess |
-| 4.4 | Discard | Extract text, click "Discard" | Review form disappears, no action saved |
-| 4.5 | Empty input | Leave textarea blank | "Extract with AI" button is disabled |
-| 4.6 | API error | Use invalid API key | Red error box shows readable message, not raw JSON |
-
-### 5. Edge Cases
+### 1. City Grid (`/`)
 
 | # | Scenario | Expected |
 |---|----------|----------|
-| 5.1 | Zero actions | Progress bar at 0%, sector breakdown empty, on-track red |
-| 5.2 | Target year = current year | `yearsLeft = 1`, threshold = full baseline — almost certainly off-track |
-| 5.3 | Reductions exceed baseline | Progress bar capped at 100%, on-track green |
-| 5.4 | Non-existent action edit | `/admin/actions/9999/edit` | Next.js `notFound()` → 404 page |
+| 1.1 | Home loads | Shows 3 city cards with name, on-track badge, progress bar, sector dots |
+| 1.2 | On-track badge | Greenville and Riverside green, Maplewood red |
+| 1.3 | City card link | Clicking a card navigates to `/cities/[id]` |
+| 1.4 | No cities | Shows "No cities configured yet" |
 
-### Known Limitations (out of scope for this exercise)
+### 2. Public City Dashboard (`/cities/[id]`)
+
+| # | Scenario | Expected |
+|---|----------|----------|
+| 2.1 | Dashboard loads | Shows summary cards, progress bar, chart, sector breakdown, action list |
+| 2.2 | On-track card | Green (Greenville/Riverside) or red (Maplewood) |
+| 2.3 | Emissions chart | Two lines: dashed grey (required) and solid green (projected) with step drops |
+| 2.4 | Filter by sector | Only matching actions shown, count updates |
+| 2.5 | Filter by status | Only matching actions shown |
+| 2.6 | Search by title | Live filter as you type |
+| 2.7 | Clear filters | All actions restored |
+| 2.8 | Invalid city id | 404 page |
+
+### 3. Authentication
+
+| # | Scenario | Expected |
+|---|----------|----------|
+| 3.1 | Visit `/admin` unauthenticated | Redirected to `/login` |
+| 3.2 | Wrong credentials | Red error box "Invalid username or password" |
+| 3.3 | Correct credentials | Redirected to `/admin` |
+| 3.4 | Already logged in, visit `/login` | Redirected to `/admin` |
+| 3.5 | Sign out | Redirected to `/login`, `/admin` no longer accessible |
+| 3.6 | Direct URL after logout | Redirected to `/login?callbackUrl=...` |
+
+### 4. Admin — City Management (`/admin`)
+
+| # | Scenario | Expected |
+|---|----------|----------|
+| 4.1 | City list loads | Table shows all 3 cities with baseline, target, action count |
+| 4.2 | Create city | Fill form, save → redirected to new city's admin page |
+| 4.3 | Delete city | Confirm prompt → city and all its actions removed |
+| 4.4 | Cancel delete | City remains |
+
+### 5. Admin — Action CRUD (`/admin/cities/[id]`)
+
+| # | Scenario | Expected |
+|---|----------|----------|
+| 5.1 | Table loads | All actions shown with sector/status badges |
+| 5.2 | Search | Live filter by title |
+| 5.3 | Filter sector | Only matching sector shown |
+| 5.4 | Filter status | Only matching status shown |
+| 5.5 | Sort by title | Alphabetical asc/desc |
+| 5.6 | Sort by CO₂ reduction | Numeric asc/desc |
+| 5.7 | Sort by start year | Numeric asc/desc (default) |
+| 5.8 | Filtered total | Footer shows sum of visible rows only |
+| 5.9 | Add action | Form saves, redirects back, new row appears |
+| 5.10 | Edit action | Changes saved, table reflects update |
+| 5.11 | Delete action | Confirm → row removed, total updates |
+| 5.12 | No actions | "No actions yet" message shown |
+
+### 6. LLM Import (`/admin/cities/[id]/import`)
+
+| # | Scenario | Expected |
+|---|----------|----------|
+| 6.1 | Happy path | Paste policy text → review form pre-filled with extracted values |
+| 6.2 | Review and edit | Change sector before saving → saved action uses edited value |
+| 6.3 | Discard | Review form cleared, no action saved |
+| 6.4 | Empty textarea | Extract button disabled |
+| 6.5 | API error | Readable error message shown, not raw JSON |
+
+### 7. Edge Cases
+
+| # | Scenario | Expected |
+|---|----------|----------|
+| 7.1 | Zero actions | Progress 0%, chart flat, sector breakdown empty |
+| 7.2 | Reductions exceed baseline | Progress bar capped at 100%, on-track green |
+| 7.3 | Target year = current year | yearsLeft = 1, almost certainly off-track |
+| 7.4 | Non-existent city | `/cities/9999` → 404 |
+| 7.5 | Non-existent action edit | `/admin/cities/1/actions/9999/edit` → 404 |
+
+### Known Limitations
 
 - **On-track logic** treats all actions equally regardless of status — a "planned" action counts the same as "completed". A production version would weight by status or project year-by-year.
-- **Single city** — no multi-city support (listed as stretch goal).
-- **No authentication** — admin routes are publicly accessible (listed as stretch goal).
-- **LLM extraction** falls back to 0 for unknown reductions rather than prompting the user to estimate.
+- **LLM extraction** falls back to `0` for unknown reductions rather than asking the admin to estimate.
+- **No brute-force protection** on the login form — credentials auth has no rate limiting out of the box.
+- **JWT sessions cannot be revoked early** — valid until expiry (30 days). A database session strategy would fix this.
