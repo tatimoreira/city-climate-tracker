@@ -8,6 +8,12 @@ export async function POST(req: NextRequest) {
   if (!text || typeof text !== "string") {
     return NextResponse.json({ error: "text is required" }, { status: 400 });
   }
+  if (text.length > 3000) {
+    return NextResponse.json(
+      { error: `Text too long (${text.length} characters). Paste a single paragraph — max 3000 characters.` },
+      { status: 400 }
+    );
+  }
 
   const currentYear = new Date().getFullYear();
 

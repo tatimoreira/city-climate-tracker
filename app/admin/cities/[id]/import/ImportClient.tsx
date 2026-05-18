@@ -43,19 +43,28 @@ export default function ImportClient({ cityId }: { cityId: number }) {
   return (
     <div className="space-y-6 max-w-lg">
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Source Text</label>
+        <div className="flex justify-between mb-1">
+          <label className="text-sm font-medium text-gray-700">Source Text</label>
+          <span className={`text-xs tabular-nums ${text.length > 3000 ? "text-red-500 font-medium" : "text-gray-400"}`}>
+            {text.length} / 3000
+          </span>
+        </div>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={6}
           placeholder="Paste a paragraph describing a climate initiative…"
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 resize-y"
+          className={`w-full border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 resize-y ${
+            text.length > 3000
+              ? "border-red-300 focus:ring-red-400"
+              : "border-gray-300 focus:ring-green-500"
+          }`}
         />
       </div>
 
       <button
         onClick={handleExtract}
-        disabled={loading || !text.trim()}
+        disabled={loading || !text.trim() || text.length > 3000}
         className="bg-green-600 text-white px-4 py-2 rounded text-sm font-medium hover:bg-green-700 disabled:opacity-50"
       >
         {loading ? "Extracting…" : "Extract with AI"}
