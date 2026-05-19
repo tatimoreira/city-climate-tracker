@@ -177,7 +177,7 @@ export default function FilteredAdminActions({ actions, cityId }: { actions: Act
                   <Link href={`/admin/cities/${cityId}/actions/${a.id}/edit`} className="text-blue-600 hover:underline mr-3">
                     Edit
                   </Link>
-                  <DeleteActionButton id={a.id} cityId={cityId} />
+                  <DeleteActionButton id={a.id} cityId={cityId} title={a.title} />
                 </td>
               </tr>
             ))}
