@@ -34,7 +34,28 @@ export default async function AdminCityPage({ params }: { params: Promise<{ id: 
       {city.actions.length === 0 ? (
         <p className="text-gray-500 text-sm">No actions yet. Add one or import from text.</p>
       ) : (
-        <FilteredAdminActions actions={city.actions} cityId={city.id} />
+        <>
+          {/* Status summary */}
+          <div className="flex gap-3 mb-5">
+            {(["completed", "in_progress", "planned"] as const).map((s) => {
+              const count = city.actions.filter((a) => a.status === s).length;
+              const styles = {
+                completed: { bar: "bg-green-500", bg: "bg-green-50", text: "text-green-700", border: "border-green-200" },
+                in_progress: { bar: "bg-blue-500", bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200" },
+                planned: { bar: "bg-gray-400", bg: "bg-gray-50", text: "text-gray-600", border: "border-gray-200" },
+              }[s];
+              return (
+                <div key={s} className={`flex items-center gap-2.5 border rounded-lg px-4 py-2.5 ${styles.bg} ${styles.border}`}>
+                  <span className={`w-2 h-2 rounded-full flex-shrink-0 ${styles.bar}`} />
+                  <span className={`text-sm font-semibold ${styles.text}`}>{count}</span>
+                  <span className={`text-xs ${styles.text}`}>{s.replace("_", " ")}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <FilteredAdminActions actions={city.actions} cityId={city.id} />
+        </>
       )}
     </div>
   );
