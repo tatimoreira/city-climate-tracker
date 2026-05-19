@@ -12,13 +12,13 @@ function sanitize(parsed: Record<string, unknown>, currentYear: number) {
       ? parsed.title.trim().slice(0, 200)
       : "Untitled action",
     sector: VALID_SECTORS.includes(parsed.sector as typeof VALID_SECTORS[number])
-      ? parsed.sector as string
+      ? (parsed.sector as string)
       : "transport",
     estimatedReduction: typeof parsed.estimatedReduction === "number" && parsed.estimatedReduction >= 0
       ? Math.round(parsed.estimatedReduction)
       : 0,
     status: VALID_STATUSES.includes(parsed.status as typeof VALID_STATUSES[number])
-      ? parsed.status as string
+      ? (parsed.status as string)
       : "planned",
     startYear: typeof parsed.startYear === "number"
       && parsed.startYear >= 2000
@@ -47,22 +47,45 @@ export async function POST(req: NextRequest) {
     message = await client.messages.create({
       model: "claude-haiku-4-5-20251001",
       max_tokens: 512,
+      tools: [
+        {
+          name: "extract_climate_action",
+          description: "Extract a structured climate action from the provided text.",
+          input_schema: {
+            type: "object" as const,
+            properties: {
+              title: {
+                type: "string",
+                description: "Concise name for the climate action (e.g. 'Expand bike lane network')",
+              },
+              sector: {
+                type: "string",
+                enum: ["transport", "energy", "buildings", "waste", "land use"],
+                description: "The sector this action belongs to",
+              },
+              estimatedReduction: {
+                type: "number",
+                description: "Estimated annual CO2 reduction in tons/year. Use 0 if unknown.",
+              },
+              status: {
+                type: "string",
+                enum: ["planned", "in_progress", "completed"],
+                description: "Current implementation status",
+              },
+              startYear: {
+                type: "number",
+                description: `4-digit year when the action starts or started. Use ${currentYear} if unknown.`,
+              },
+            },
+            required: ["title", "sector", "estimatedReduction", "status", "startYear"],
+          },
+        },
+      ],
+      tool_choice: { type: "tool", name: "extract_climate_action" },
       messages: [
         {
           role: "user",
-          content: `Extract a climate action from the following text and return ONLY a JSON object with these fields:
-- title: string (concise name for the action)
-- sector: one of "transport", "energy", "buildings", "waste", "land use"
-- estimatedReduction: number (estimated annual CO2 reduction in tons/year; use 0 if unknown)
-- status: one of "planned", "in_progress", "completed"
-- startYear: number (4-digit year; use ${currentYear} if unknown)
-
-Text:
-"""
-${text}
-"""
-
-Respond with only the JSON object, no explanation.`,
+          content: `Extract the climate action from this text:\n\n"""\n${text}\n"""`,
         },
       ],
     });
@@ -75,14 +98,10 @@ Respond with only the JSON object, no explanation.`,
     return NextResponse.json({ error: msg }, { status: 502 });
   }
 
-  const raw = message.content[0].type === "text" ? message.content[0].text : "";
-
-  try {
-    const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) throw new Error("No JSON found");
-    const parsed = JSON.parse(jsonMatch[0]);
-    return NextResponse.json(sanitize(parsed, currentYear));
-  } catch {
-    return NextResponse.json({ error: "Failed to parse LLM response", raw }, { status: 422 });
+  const toolBlock = message.content.find((b) => b.type === "tool_use");
+  if (!toolBlock || toolBlock.type !== "tool_use") {
+    return NextResponse.json({ error: "Model did not return a structured result" }, { status: 422 });
   }
+
+  return NextResponse.json(sanitize(toolBlock.input as Record<string, unknown>, currentYear));
 }
