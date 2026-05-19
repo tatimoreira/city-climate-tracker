@@ -275,6 +275,68 @@ The sector representation on the public city grid cards also went through multip
 
 ---
 
+## Phase 11 — AI-Powered Action Suggestions for Off-Track Cities
+
+**Origin**: Human developer suggestion  
+**AI role**: API design, prompt engineering, full implementation  
+**Human role**: Feature concept, UX direction
+
+### Motivation
+
+The human developer identified a gap: the admin could *see* a city was off-track via the red badge, but had no guidance on what to do about it. The suggestion was to use the existing LLM integration to proactively recommend actions — closing the loop between the diagnostic (off-track) and the remedy (add relevant actions).
+
+### How it works
+
+```
+Admin opens an off-track city (/admin/cities/[id])
+        ↓
+Red banner appears: "This city is off track — X t/yr gap"
+        ↓
+Admin clicks "Get suggestions →"
+        ↓
+POST /api/suggest-actions { cityId }
+        ↓
+Server loads city: baseline, target, existing actions, sectors covered
+Calculates: gap = requiredPerYear - totalReduction
+        ↓
+Anthropic claude-haiku (tool use)
+  → 2-3 structured suggestions (title, sector, reduction, rationale, startYear)
+  Prompt includes: gap size, existing sectors, existing action titles
+  (to avoid duplicates and target uncovered sectors)
+        ↓
+Suggestion cards rendered inline with rationale and "Add this action →"
+        ↓
+Clicking "Add" navigates to /admin/cities/[id]/actions/new?title=...&sector=...
+NewActionPage reads query params → pre-fills form on "Fill in manually" tab
+Admin reviews, edits if needed, saves
+```
+
+### Key design decisions
+
+- **Suggestions only shown for off-track cities** — no noise for admins already on track
+- **Rationale included per suggestion** — Claude explains *why* each action fits this specific city's gap and sector profile, not just a generic list
+- **Human review always required** — clicking "Add" navigates to the form pre-filled, never saves directly
+- **Prioritises uncovered sectors** — prompt explicitly lists existing sectors so Claude targets gaps
+- **Existing action titles sent** — prevents Claude suggesting duplicates of what's already there
+- **Mock mode** — when no API key is set, gap-aware keyword-based suggestions are returned so the feature is demonstrable
+
+### Files added/modified
+
+| File | Change |
+|------|--------|
+| `app/api/suggest-actions/route.ts` | New API route — loads city, calculates gap, calls Claude with tool use |
+| `app/components/SuggestActionsButton.tsx` | New client component — banner, loading state, suggestion cards |
+| `app/admin/cities/[id]/page.tsx` | Renders `SuggestActionsButton` when `!onTrack` |
+| `app/admin/cities/[id]/actions/new/page.tsx` | Reads `searchParams` and passes `prefill` to `NewActionClient` |
+| `app/admin/cities/[id]/actions/new/NewActionClient.tsx` | Accepts `prefill` prop as initial defaults state |
+
+### AI output accepted as-is
+Full implementation — route, component, mock mode, query param pre-fill flow.
+
+### No corrections needed in this phase
+
+---
+
 ## What AI Accelerated
 
 - **Boilerplate elimination**: Scaffold, schema, form components, and server actions generated in minutes rather than hours

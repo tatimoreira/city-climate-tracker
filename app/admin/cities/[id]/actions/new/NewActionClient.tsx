@@ -14,16 +14,17 @@ type Defaults = {
 
 type Tab = "manual" | "import";
 
-export default function NewActionClient({ cityId, backHref, isMockMode }: {
+export default function NewActionClient({ cityId, backHref, isMockMode, prefill = {} }: {
   cityId: number;
   backHref: string;
   isMockMode: boolean;
+  prefill?: Partial<Defaults>;
 }) {
   const [tab, setTab] = useState<Tab>("manual");
   const [text, setText] = useState("");
   const [extracting, setExtracting] = useState(false);
   const [extractError, setExtractError] = useState<string | null>(null);
-  const [defaults, setDefaults] = useState<Partial<Defaults>>({});
+  const [defaults, setDefaults] = useState<Partial<Defaults>>(prefill);
   const [formKey, setFormKey] = useState(0);
 
   const [actionError, dispatch] = useActionState(createAction, null);

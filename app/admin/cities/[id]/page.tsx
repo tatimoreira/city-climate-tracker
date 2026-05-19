@@ -2,11 +2,18 @@ import { db } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import FilteredAdminActions from "@/app/components/FilteredAdminActions";
+import SuggestActionsButton from "@/app/components/SuggestActionsButton";
 
 export default async function AdminCityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const city = await db.city.findUnique({ where: { id: Number(id) }, include: { actions: true } });
   if (!city) notFound();
+
+  const totalReduction = city.actions.reduce((s, a) => s + a.estimatedReduction, 0);
+  const yearsLeft = city.targetYear - new Date().getFullYear();
+  const requiredPerYear = city.baselineEmissions / Math.max(yearsLeft, 1);
+  const onTrack = totalReduction >= requiredPerYear;
+  const gap = Math.round(requiredPerYear - totalReduction);
 
   return (
     <div className="max-w-5xl mx-auto p-6">
@@ -30,6 +37,15 @@ export default async function AdminCityPage({ params }: { params: Promise<{ id: 
           </Link>
         </div>
       </div>
+
+      {/* Off-track AI suggestion banner */}
+      {!onTrack && (
+        <SuggestActionsButton
+          cityId={city.id}
+          gap={gap}
+          isMockMode={!process.env.ANTHROPIC_API_KEY}
+        />
+      )}
 
       {city.actions.length === 0 ? (
         <p className="text-gray-500 text-sm">No actions yet. Add one or import from text.</p>
