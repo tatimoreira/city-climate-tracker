@@ -68,13 +68,12 @@ export default async function HomePage() {
                 {(total / 1_000).toLocaleString()}k t/yr planned reduction ({pct.toFixed(1)}%)
               </p>
 
-              <div className="flex gap-1 flex-wrap">
-                {Object.entries(bySector).map(([sector]) => (
-                  <span
-                    key={sector}
-                    className={`w-2.5 h-2.5 rounded-full ${SECTOR_COLORS[sector] ?? "bg-gray-400"}`}
-                    title={sector}
-                  />
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                {Object.keys(bySector).map((sector) => (
+                  <span key={sector} className="flex items-center gap-1">
+                    <span className={`w-2 h-2 rounded-full flex-shrink-0 ${SECTOR_COLORS[sector] ?? "bg-gray-400"}`} />
+                    <span className="text-xs text-gray-500 capitalize">{sector}</span>
+                  </span>
                 ))}
               </div>
             </Link>
