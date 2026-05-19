@@ -42,6 +42,45 @@ export async function POST(req: NextRequest) {
 
   const currentYear = new Date().getFullYear();
 
+  // Mock mode: when no API key is set, return a plausible extraction derived
+  // from keywords in the pasted text so the UI flow can be demonstrated.
+  if (!process.env.ANTHROPIC_API_KEY) {
+    const lower = text.toLowerCase();
+    const sector =
+      lower.includes("bike") || lower.includes("bus") || lower.includes("transit") || lower.includes("transport") || lower.includes("ev") || lower.includes("vehicle")
+        ? "transport"
+        : lower.includes("solar") || lower.includes("wind") || lower.includes("energy") || lower.includes("renewable")
+        ? "energy"
+        : lower.includes("building") || lower.includes("retrofit") || lower.includes("heat pump")
+        ? "buildings"
+        : lower.includes("waste") || lower.includes("compost") || lower.includes("landfill")
+        ? "waste"
+        : lower.includes("tree") || lower.includes("forest") || lower.includes("land")
+        ? "land use"
+        : "transport";
+
+    const reductionMatch = text.match(/(\d[\d,]*)\s*(tons?|t\b)/i);
+    const estimatedReduction = reductionMatch
+      ? parseInt(reductionMatch[1].replace(/,/g, ""), 10)
+      : 10_000;
+
+    const yearMatch = text.match(/20\d{2}/);
+    const startYear = yearMatch ? parseInt(yearMatch[0], 10) : currentYear;
+
+    const status = lower.includes("complet") || lower.includes("finished") || lower.includes("done")
+      ? "completed"
+      : lower.includes("underway") || lower.includes("ongoing") || lower.includes("progress")
+      ? "in_progress"
+      : "planned";
+
+    const sentences = text.split(/[.!?]/);
+    const title = sentences[0].trim().slice(0, 80) || "Climate action";
+
+    return NextResponse.json(
+      sanitize({ title, sector, estimatedReduction, status, startYear }, currentYear)
+    );
+  }
+
   let message;
   try {
     message = await client.messages.create({

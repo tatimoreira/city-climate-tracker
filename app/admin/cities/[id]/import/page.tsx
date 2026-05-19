@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { notFound } from "next/navigation";
 import ImportClient from "./ImportClient";
 
+const isMockMode = !process.env.ANTHROPIC_API_KEY;
+
 export default async function ImportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const city = await db.city.findUnique({ where: { id: Number(id) } });
@@ -15,6 +17,11 @@ export default async function ImportPage({ params }: { params: Promise<{ id: str
         <p className="text-sm text-gray-500 mt-1">
           Paste a paragraph from a policy document or meeting notes. Claude will extract a structured action for you to review.
         </p>
+        {isMockMode && (
+          <div className="mt-3 bg-yellow-50 border border-yellow-200 rounded p-3 text-sm text-yellow-800">
+            <strong>Demo mode</strong> — no <code>ANTHROPIC_API_KEY</code> is set. Extraction uses keyword matching to simulate the AI response so the full UI flow can be tested. Set a real API key to enable live Claude extraction.
+          </div>
+        )}
       </div>
       <ImportClient cityId={city.id} />
     </div>
