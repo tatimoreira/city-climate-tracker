@@ -1,7 +1,6 @@
 import { db } from "@/lib/db";
-import { updateAction } from "@/lib/actions";
-import ActionForm from "@/app/components/ActionForm";
 import { notFound } from "next/navigation";
+import EditActionClient from "./EditActionClient";
 
 export default async function EditActionPage({ params }: { params: Promise<{ id: string; actionId: string }> }) {
   const { id, actionId } = await params;
@@ -14,13 +13,7 @@ export default async function EditActionPage({ params }: { params: Promise<{ id:
         <a href={`/admin/cities/${id}`} className="text-sm text-gray-500 hover:text-gray-900">← Back to City</a>
         <h1 className="text-2xl font-bold text-gray-900 mt-2">Edit Action</h1>
       </div>
-      <ActionForm
-        action={updateAction}
-        cityId={action.cityId}
-        defaults={action}
-        backHref={`/admin/cities/${id}`}
-        submitLabel="Save Changes"
-      />
+      <EditActionClient action={action} backHref={`/admin/cities/${id}`} />
     </div>
   );
 }

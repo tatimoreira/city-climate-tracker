@@ -1,11 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useActionState } from "react";
 import { createAction } from "@/lib/actions";
 import ActionForm from "@/app/components/ActionForm";
-
-const SECTORS = ["transport", "energy", "buildings", "waste", "land use"] as const;
-const STATUSES = ["planned", "in_progress", "completed"] as const;
 
 type Defaults = {
   title: string;
@@ -24,14 +21,16 @@ export default function NewActionClient({ cityId, backHref, isMockMode }: {
 }) {
   const [tab, setTab] = useState<Tab>("manual");
   const [text, setText] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [extracting, setExtracting] = useState(false);
+  const [extractError, setExtractError] = useState<string | null>(null);
   const [defaults, setDefaults] = useState<Partial<Defaults>>({});
   const [formKey, setFormKey] = useState(0);
 
+  const [actionError, dispatch] = useActionState(createAction, null);
+
   async function handleExtract() {
-    setLoading(true);
-    setError(null);
+    setExtracting(true);
+    setExtractError(null);
     try {
       const res = await fetch("/api/extract-action", {
         method: "POST",
@@ -44,9 +43,9 @@ export default function NewActionClient({ cityId, backHref, isMockMode }: {
       setFormKey((k) => k + 1);
       setTab("manual");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unknown error");
+      setExtractError(e instanceof Error ? e.message : "Unknown error");
     } finally {
-      setLoading(false);
+      setExtracting(false);
     }
   }
 
@@ -97,17 +96,17 @@ export default function NewActionClient({ cityId, backHref, isMockMode }: {
             />
           </div>
 
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded p-3 text-sm text-red-700">{error}</div>
+          {extractError && (
+            <div className="bg-red-50 border border-red-200 rounded p-3 text-sm text-red-700">{extractError}</div>
           )}
 
           <div className="flex gap-3">
             <button
               onClick={handleExtract}
-              disabled={loading || !text.trim() || text.length > 3000}
+              disabled={extracting || !text.trim() || text.length > 3000}
               className="bg-green-600 text-white px-4 py-2 rounded text-sm font-medium hover:bg-green-700 disabled:opacity-50"
             >
-              {loading ? "Extracting…" : "Extract with AI"}
+              {extracting ? "Extracting…" : "Extract with AI"}
             </button>
             <a href={backHref} className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900">
               Cancel
@@ -126,7 +125,8 @@ export default function NewActionClient({ cityId, backHref, isMockMode }: {
           )}
           <ActionForm
             key={formKey}
-            action={createAction}
+            action={dispatch}
+            error={actionError}
             cityId={cityId}
             backHref={backHref}
             defaults={defaults}

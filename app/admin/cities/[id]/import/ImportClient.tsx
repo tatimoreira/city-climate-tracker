@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useActionState } from "react";
 import { importAction } from "@/lib/actions";
 
 const SECTORS = ["transport", "energy", "buildings", "waste", "land use"] as const;
@@ -17,12 +17,13 @@ type Extracted = {
 export default function ImportClient({ cityId }: { cityId: number }) {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [extractError, setExtractError] = useState<string | null>(null);
   const [extracted, setExtracted] = useState<Extracted | null>(null);
+  const [actionError, dispatch] = useActionState(importAction, null);
 
   async function handleExtract() {
     setLoading(true);
-    setError(null);
+    setExtractError(null);
     setExtracted(null);
     try {
       const res = await fetch("/api/extract-action", {
@@ -34,7 +35,7 @@ export default function ImportClient({ cityId }: { cityId: number }) {
       if (!res.ok) throw new Error(data.error ?? "Extraction failed");
       setExtracted(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unknown error");
+      setExtractError(e instanceof Error ? e.message : "Unknown error");
     } finally {
       setLoading(false);
     }
@@ -70,14 +71,17 @@ export default function ImportClient({ cityId }: { cityId: number }) {
         {loading ? "Extracting…" : "Extract with AI"}
       </button>
 
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded p-3 text-sm text-red-700">{error}</div>
+      {extractError && (
+        <div className="bg-red-50 border border-red-200 rounded p-3 text-sm text-red-700">{extractError}</div>
       )}
 
       {extracted && (
         <div className="border border-gray-200 rounded p-4 space-y-4 bg-white">
           <p className="text-sm font-medium text-gray-700">Review and edit before saving:</p>
-          <form action={importAction} className="space-y-3">
+          {actionError && (
+            <div className="bg-red-50 border border-red-200 rounded p-3 text-sm text-red-700">{actionError}</div>
+          )}
+          <form action={dispatch} className="space-y-3">
             <input type="hidden" name="cityId" value={cityId} />
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Title</label>

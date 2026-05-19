@@ -43,13 +43,29 @@ export async function deleteCity(formData: FormData) {
   redirect("/admin");
 }
 
+async function isDuplicate(cityId: number, title: string, excludeId?: number) {
+  const existing = await db.climateAction.findMany({
+    where: { cityId },
+    select: { id: true, title: true },
+  });
+  return existing.some(
+    (a) => a.title.toLowerCase() === title.toLowerCase() && a.id !== excludeId
+  );
+}
+
 // Actions
-export async function createAction(formData: FormData) {
+export async function createAction(_prev: string | null, formData: FormData): Promise<string | null> {
   const cityId = Number(formData.get("cityId"));
+  const title = String(formData.get("title"));
+
+  if (await isDuplicate(cityId, title)) {
+    return `An action titled "${title}" already exists for this city.`;
+  }
+
   await db.climateAction.create({
     data: {
       cityId,
-      title: String(formData.get("title")),
+      title,
       sector: String(formData.get("sector")),
       estimatedReduction: Number(formData.get("estimatedReduction")),
       status: String(formData.get("status")),
@@ -61,9 +77,15 @@ export async function createAction(formData: FormData) {
   redirect(`/admin/cities/${cityId}`);
 }
 
-export async function updateAction(formData: FormData) {
+export async function updateAction(_prev: string | null, formData: FormData): Promise<string | null> {
   const id = Number(formData.get("id"));
   const cityId = Number(formData.get("cityId"));
+  const title = String(formData.get("title"));
+
+  if (await isDuplicate(cityId, title, id)) {
+    return `An action titled "${title}" already exists for this city.`;
+  }
+
   await db.climateAction.update({
     where: { id },
     data: {
@@ -87,8 +109,14 @@ export async function deleteAction(formData: FormData) {
   revalidatePath(`/cities/${cityId}`);
 }
 
-export async function importAction(formData: FormData) {
+export async function importAction(_prev: string | null, formData: FormData): Promise<string | null> {
   const cityId = Number(formData.get("cityId"));
+  const title = String(formData.get("title"));
+
+  if (await isDuplicate(cityId, title)) {
+    return `An action titled "${title}" already exists for this city.`;
+  }
+
   await db.climateAction.create({
     data: {
       cityId,

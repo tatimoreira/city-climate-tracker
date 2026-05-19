@@ -6,7 +6,9 @@ const SECTORS = ["transport", "energy", "buildings", "waste", "land use"] as con
 const STATUSES = ["planned", "in_progress", "completed"] as const;
 
 type Props = {
-  action: (formData: FormData) => Promise<void>;
+  // accepts both plain server actions and useActionState dispatchers
+  action: (formData: FormData) => void;
+  error?: string | null;
   cityId: number;
   backHref: string;
   defaults?: {
@@ -33,11 +35,16 @@ function SubmitButton({ label }: { label: string }) {
   );
 }
 
-export default function ActionForm({ action, cityId, backHref, defaults = {}, submitLabel = "Save" }: Props) {
+export default function ActionForm({ action, error, cityId, backHref, defaults = {}, submitLabel = "Save" }: Props) {
   return (
     <form action={action} className="space-y-4 max-w-lg">
       {defaults.id && <input type="hidden" name="id" value={defaults.id} />}
       <input type="hidden" name="cityId" value={cityId} />
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded p-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
