@@ -158,15 +158,17 @@ export default function FilteredAdminActions({ actions, cityId }: { actions: Act
           <tbody className="divide-y divide-gray-100">
             {filtered.map((a) => (
               <tr key={a.id} className="hover:bg-gray-50">
-                <td className="py-3 pr-4 font-medium text-gray-900">{a.title}</td>
+                <td className="py-3 pr-4 font-medium text-gray-900 max-w-xs">
+                  <span className="block truncate" title={a.title}>{a.title}</span>
+                </td>
                 <td className="py-3 pr-4">
-                  <span className={`px-2 py-0.5 rounded text-xs font-medium ${SECTOR_COLORS[a.sector] ?? "bg-gray-100 text-gray-700"}`}>
+                  <span className={`px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap ${SECTOR_COLORS[a.sector] ?? "bg-gray-100 text-gray-700"}`}>
                     {a.sector}
                   </span>
                 </td>
-                <td className="py-3 pr-4 text-right tabular-nums">{a.estimatedReduction.toLocaleString()} t</td>
+                <td className="py-3 pr-4 text-right tabular-nums whitespace-nowrap">{a.estimatedReduction.toLocaleString()} t</td>
                 <td className="py-3 pr-4">
-                  <span className={`px-2 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[a.status] ?? "bg-gray-100"}`}>
+                  <span className={`px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap ${STATUS_COLORS[a.status] ?? "bg-gray-100"}`}>
                     {a.status.replace("_", " ")}
                   </span>
                 </td>
