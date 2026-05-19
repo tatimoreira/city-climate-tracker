@@ -41,10 +41,10 @@ export default async function HomePage() {
             <Link
               key={city.id}
               href={`/cities/${city.id}`}
-              className="bg-white border border-gray-200 rounded-lg p-5 hover:border-green-400 hover:shadow-sm transition-all group"
+              className={`bg-white border border-gray-200 rounded-lg p-5 hover:shadow-sm transition-all group ${onTrack ? "hover:border-green-400" : "hover:border-red-400"}`}
             >
               <div className="flex items-start justify-between mb-3">
-                <h2 className="text-lg font-bold text-gray-900 group-hover:text-green-700">{city.name}</h2>
+                <h2 className={`text-lg font-bold text-gray-900 ${onTrack ? "group-hover:text-green-700" : "group-hover:text-red-700"}`}>{city.name}</h2>
                 <span className={`text-xs font-medium px-2 py-0.5 rounded ${onTrack ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
                   {onTrack ? "On track" : "Off track"}
                 </span>

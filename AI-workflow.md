@@ -315,10 +315,16 @@ Manual test cases. Seed data: Greenville (500k t, 2035), Riverside (1.2M t, 2040
 
 | # | Scenario | Expected |
 |---|----------|----------|
-| 1.1 | Home loads | Shows 3 city cards with name, on-track badge, progress bar, sector dots |
-| 1.2 | On-track badge | Greenville and Riverside green, Maplewood red |
-| 1.3 | City card link | Clicking a card navigates to `/cities/[id]` |
-| 1.4 | No cities | Shows "No cities configured yet" |
+| 1.1 | Home loads | Shows 3 city cards: Greenville, Riverside, Maplewood |
+| 1.2 | On-track badge — green | Greenville and Riverside show green "On track" |
+| 1.3 | On-track badge — red | Maplewood shows red "Off track" (134k t/yr planned < 140k t/yr required for 2028 target) |
+| 1.4 | Sector summary line | Each card shows `N actions · ● sector · ● sector …` with colored dots and names |
+| 1.5 | Sector dot colors | Transport = blue, energy = yellow, buildings = orange, waste = red, land use = green |
+| 1.6 | Only active sectors shown | Only sectors with at least one action appear on the card |
+| 1.7 | Card hover — on track | Border and city name turn green |
+| 1.7b | Card hover — off track | Border and city name turn red |
+| 1.8 | City card link | Clicking the card navigates to `/cities/[id]` |
+| 1.9 | No cities | Shows "No cities configured yet" |
 
 ### 2. Public City Dashboard (`/cities/[id]`)
 

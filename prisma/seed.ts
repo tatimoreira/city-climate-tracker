@@ -46,7 +46,7 @@ async function main() {
     data: {
       name: "Maplewood",
       baselineEmissions: 280_000,
-      targetYear: 2032,
+      targetYear: 2028,
       actions: {
         create: [
           { title: "100% renewable electricity by 2028", sector: "energy", estimatedReduction: 85_000, status: "in_progress", startYear: 2024 },
