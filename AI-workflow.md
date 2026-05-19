@@ -233,6 +233,48 @@ Human is always in the loop — AI output is never persisted without explicit ad
 
 ---
 
+## Phase 10 — Human-Driven UX Iterations
+
+**AI role**: Implementation on request  
+**Human role**: Design decisions, feedback, rejection of AI defaults
+
+After the core features were built, the human developer drove a series of UX refinements based on direct observation of the running app. These were not AI-initiated — each came from the human noticing a problem or having a clearer vision for the interaction.
+
+### Duplicate action prevention
+**Human decision**: Noticed the app allowed saving two actions with the same title for the same city.  
+**Implementation**: `isDuplicate()` helper added to `lib/actions.ts`, checking existing titles case-insensitively before `createAction`, `updateAction`, and `importAction`. Error returned via `useActionState` so the form stays filled rather than resetting on redirect. Edit action allows keeping its own title (excludes self from the check).
+
+### Merging "Import from Text" into "Add Action"
+**Human decision**: Having two separate entry points ("+ Add Action" and "Import from Text" buttons side by side) was confusing. The human wanted a single entry point where the import option is a natural extension of creating an action.  
+**Implementation**: New Action page refactored to a tabbed client component (`NewActionClient`) with "Fill in manually" and "Import from text" tabs. After extraction, the form tab is auto-selected with pre-filled values. Standalone import route (`/admin/cities/[id]/import`) removed entirely.
+
+### Delete confirmation UX — three iterations
+The confirmation dialog went through three rounds based on human feedback:
+
+1. **AI default**: `window.confirm()` browser dialog — rejected by human as visually jarring and off-brand
+2. **Inline "Delete? Yes / No"** in the table row — rejected because it caused table layout shift when the cell content changed width
+3. **Custom modal overlay** — accepted. Human then requested: wider modal for long titles, action title shown in a highlighted box, red header bar with warning icon, blurred backdrop, cascading delete warning for cities, and button copy changed to "Yes, delete"
+
+### City card sector display — three iterations
+The sector representation on the public city grid cards also went through multiple rounds:
+
+1. **AI default**: Small colored dots only — human found them unclear ("not clear why they are there")
+2. **Numbered circle badges** (count inside colored circle + sector name) — human found them too heavy and visually dominant for a summary card
+3. **Compact dot + label line** — accepted: `● 9 actions · ● transport · ● energy · ● buildings` — keeps the color coding, adds readable context, stays compact
+
+### Long title and badge wrapping fixes
+**Human observation**: After adding a long-text action via the import flow, the admin table broke — titles overflowed their cells and "in progress" status badges wrapped to two lines.  
+**Fixes**: Title cell capped at `max-w-xs` with `truncate` + native tooltip for full text on hover. Sector/status badges and CO₂ reduction column set to `whitespace-nowrap`.
+
+### LLM extraction improvements
+**Human-requested hardening** (three separate requests):
+- Input length limit (3000 chars) with live character counter in the textarea — prevents expensive/slow API calls on pasted documents
+- Output validation (`sanitize()` function) — ensures Claude can never return an invalid sector, status, negative reduction, or out-of-range year
+- Tool use instead of regex JSON parsing — `tool_choice` forces structured output, eliminating the fragile `\{[\s\S]*\}` regex entirely
+- Mock mode — when `ANTHROPIC_API_KEY` is not set, keyword-based extraction simulates the AI flow so the feature is demonstrable without API credits
+
+---
+
 ## What AI Accelerated
 
 - **Boilerplate elimination**: Scaffold, schema, form components, and server actions generated in minutes rather than hours
@@ -324,19 +366,27 @@ Manual test cases. Seed data: Greenville (500k t, 2035), Riverside (1.2M t, 2040
 | 5.7 | Sort by start year | Numeric asc/desc (default) |
 | 5.8 | Filtered total | Footer shows sum of visible rows only |
 | 5.9 | Add action | Form saves, redirects back, new row appears |
-| 5.10 | Edit action | Changes saved, table reflects update |
-| 5.11 | Delete action | Confirm → row removed, total updates |
-| 5.12 | No actions | "No actions yet" message shown |
+| 5.10 | Duplicate title on add | Inline red error shown, form stays filled |
+| 5.11 | Edit action | Changes saved, table reflects update |
+| 5.12 | Edit keeps same title | Allowed — action is not a duplicate of itself |
+| 5.13 | Edit to duplicate title | Inline red error shown |
+| 5.14 | Delete action | Modal with action title → confirm → row removed |
+| 5.15 | Cancel delete | Modal dismissed, action remains |
+| 5.16 | No actions | "No actions yet" message shown |
 
-### 6. LLM Import (`/admin/cities/[id]/import`)
+### 6. LLM Import (via "Import from text" tab on `/admin/cities/[id]/actions/new`)
 
 | # | Scenario | Expected |
 |---|----------|----------|
-| 6.1 | Happy path | Paste policy text → review form pre-filled with extracted values |
-| 6.2 | Review and edit | Change sector before saving → saved action uses edited value |
-| 6.3 | Discard | Review form cleared, no action saved |
-| 6.4 | Empty textarea | Extract button disabled |
-| 6.5 | API error | Readable error message shown, not raw JSON |
+| 6.1 | Tab visible | "Fill in manually" and "Import from text" tabs shown on New Action page |
+| 6.2 | Happy path | Paste policy text → click Extract → auto-switches to form tab with pre-filled values and green banner |
+| 6.3 | Review and edit | Change sector before saving → saved action uses edited value, not AI guess |
+| 6.4 | Discard | Switch back to import tab, form resets |
+| 6.5 | Empty textarea | Extract button disabled |
+| 6.6 | Text over 3000 chars | Counter turns red, Extract button disabled |
+| 6.7 | API error | Readable error message shown, not raw JSON |
+| 6.8 | No API key | Yellow demo mode banner shown, keyword-based extraction runs instead |
+| 6.9 | Duplicate title | Error shown inline after save attempt, form stays filled |
 
 ### 7. Edge Cases
 
