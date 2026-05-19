@@ -22,9 +22,6 @@ export default async function AdminCityPage({ params }: { params: Promise<{ id: 
           <Link href={`/admin/cities/${city.id}/settings`} className="text-sm border border-gray-300 rounded px-3 py-2 hover:bg-gray-50">
             Edit City
           </Link>
-          <Link href={`/admin/cities/${city.id}/import`} className="text-sm border border-gray-300 rounded px-3 py-2 hover:bg-gray-50">
-            Import from Text
-          </Link>
           <Link href={`/admin/cities/${city.id}/actions/new`} className="text-sm bg-green-600 text-white rounded px-3 py-2 hover:bg-green-700">
             + Add Action
           </Link>
