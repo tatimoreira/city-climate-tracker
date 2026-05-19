@@ -35,10 +35,7 @@ export default async function HomePage() {
           const yearsLeft = city.targetYear - new Date().getFullYear();
           const onTrack = total >= city.baselineEmissions / Math.max(yearsLeft, 1);
 
-          const bySector = city.actions.reduce<Record<string, number>>((acc, a) => {
-            acc[a.sector] = (acc[a.sector] ?? 0) + a.estimatedReduction;
-            return acc;
-          }, {});
+          const sectors = [...new Set(city.actions.map((a) => a.sector))];
 
           return (
             <Link
@@ -68,11 +65,12 @@ export default async function HomePage() {
                 {(total / 1_000).toLocaleString()}k t/yr planned reduction ({pct.toFixed(1)}%)
               </p>
 
-              <div className="flex flex-wrap gap-x-3 gap-y-1">
-                {Object.keys(bySector).map((sector) => (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-xs text-gray-500">{city.actions.length} actions ·</span>
+                {sectors.map((sector, i) => (
                   <span key={sector} className="flex items-center gap-1">
-                    <span className={`w-2 h-2 rounded-full flex-shrink-0 ${SECTOR_COLORS[sector] ?? "bg-gray-400"}`} />
-                    <span className="text-xs text-gray-500 capitalize">{sector}</span>
+                    <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${SECTOR_COLORS[sector] ?? "bg-gray-400"}`} />
+                    <span className="text-xs text-gray-500 capitalize">{sector}{i < sectors.length - 1 ? " ·" : ""}</span>
                   </span>
                 ))}
               </div>
