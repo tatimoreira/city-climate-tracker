@@ -354,22 +354,43 @@ Full implementation — route, component, mock mode, query param pre-fill flow.
 
 ## Time Breakdown (actual)
 
-| Phase | Work done |
-|-------|-----------|
-| Setup + schema + seed | ~45 min (Prisma 7 issues added 15 min) |
-| Admin CRUD | ~40 min |
-| LLM import flow | ~20 min |
-| Public dashboard | ~25 min |
-| Authentication | ~30 min |
-| Multi-city refactor | ~45 min |
-| Emissions chart | ~25 min |
-| Search, filter, sort | ~20 min |
-| UX iterations (delete modal, card UI, sector display, import merge) | ~40 min |
-| Duplicate prevention | ~20 min |
-| AI suggestions for off-track cities | ~30 min |
-| LLM hardening (char limit, validation, tool use, mock mode) | ~20 min |
-| Status summary chips, admin card grid consistency | ~15 min |
-| Docs + README | ~25 min |
+### Required by the assignment (~2 hrs 10 min)
+
+| Task | Time | Notes |
+|------|------|-------|
+| Project setup + Prisma schema + seed data | ~45 min | +15 min due to Prisma 7 breaking changes |
+| Admin CRUD (city settings, action add/edit/delete) | ~40 min | |
+| LLM free-text import flow | ~20 min | |
+| Public dashboard (summary cards, progress bar, sector breakdown, on-track indicator) | ~25 min | |
+
+### Stretch goals from the assignment (~1 hr 40 min)
+
+| Task | Time | Notes |
+|------|------|-------|
+| Persistence — SQLite via Prisma 7 + libsql | included in setup | |
+| Admin authentication — Auth.js v5 credentials | ~30 min | |
+| Multiple cities — full city-scoped route refactor | ~45 min | |
+| Emissions projection chart — Recharts, required vs projected lines | ~25 min | |
+
+### Additional features beyond the assignment (~2 hrs 10 min)
+
+| Task | Time | Notes |
+|------|------|-------|
+| Search, filter & sort on action tables | ~20 min | |
+| Duplicate action prevention with inline error | ~20 min | |
+| AI action suggestions for off-track cities | ~30 min | Human-initiated feature |
+| LLM hardening (char limit, output validation, tool use, mock mode) | ~20 min | |
+| UX iterations (delete modal, import merge, card UI, sector display) | ~40 min | Multiple human feedback rounds |
+| Status summary chips, admin card grid consistency | ~15 min | |
+| Docs + README (AI-workflow.md, test plan) | ~25 min | |
+
+### Summary
+
+| Category | Time |
+|----------|------|
+| Required tasks | ~2 hrs 10 min |
+| Stretch goals | ~1 hr 40 min |
+| Additional beyond scope | ~2 hrs 10 min |
 | **Total** | **~6 hrs** |
 
 ---
