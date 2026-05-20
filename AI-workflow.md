@@ -363,9 +363,14 @@ Full implementation — route, component, mock mode, query param pre-fill flow.
 | Authentication | ~30 min |
 | Multi-city refactor | ~45 min |
 | Emissions chart | ~25 min |
-| Search, filter, sort | ~30 min |
-| Docs + README | ~20 min |
-| **Total** | **~5 hrs** |
+| Search, filter, sort | ~20 min |
+| UX iterations (delete modal, card UI, sector display, import merge) | ~40 min |
+| Duplicate prevention | ~20 min |
+| AI suggestions for off-track cities | ~30 min |
+| LLM hardening (char limit, validation, tool use, mock mode) | ~20 min |
+| Status summary chips, admin card grid consistency | ~15 min |
+| Docs + README | ~25 min |
+| **Total** | **~6 hrs** |
 
 ---
 
@@ -416,10 +421,12 @@ Manual test cases. Seed data: Greenville (500k t, 2035), Riverside (1.2M t, 2040
 
 | # | Scenario | Expected |
 |---|----------|----------|
-| 4.1 | City list loads | Table shows all 3 cities with baseline, target, action count |
-| 4.2 | Create city | Fill form, save → redirected to new city's admin page |
-| 4.3 | Delete city | Confirm prompt → city and all its actions removed |
-| 4.4 | Cancel delete | City remains |
+| 4.1 | City list loads | Card grid matches public view — progress bar, on-track badge, status chips, sector dots |
+| 4.2 | On-track hover | Green border and city name on hover |
+| 4.3 | Off-track hover | Red border and city name on hover (Maplewood) |
+| 4.4 | Create city | Fill form, save → redirected to new city's admin page |
+| 4.5 | Delete city | Styled modal shows city name + cascade warning → confirm → removed |
+| 4.6 | Cancel delete | Modal dismissed, city remains |
 
 ### 5. Admin — Action CRUD (`/admin/cities/[id]`)
 
@@ -456,15 +463,27 @@ Manual test cases. Seed data: Greenville (500k t, 2035), Riverside (1.2M t, 2040
 | 6.8 | No API key | Yellow demo mode banner shown, keyword-based extraction runs instead |
 | 6.9 | Duplicate title | Error shown inline after save attempt, form stays filled |
 
-### 7. Edge Cases
+### 7. AI Action Suggestions (`/admin/cities/[id]` — off-track cities only)
 
 | # | Scenario | Expected |
 |---|----------|----------|
-| 7.1 | Zero actions | Progress 0%, chart flat, sector breakdown empty |
-| 7.2 | Reductions exceed baseline | Progress bar capped at 100%, on-track green |
-| 7.3 | Target year = current year | yearsLeft = 1, almost certainly off-track |
-| 7.4 | Non-existent city | `/cities/9999` → 404 |
-| 7.5 | Non-existent action edit | `/admin/cities/1/actions/9999/edit` → 404 |
+| 7.1 | On-track city | No suggestion banner shown |
+| 7.2 | Off-track city | Red banner shows gap in t/yr with "Get suggestions →" button |
+| 7.3 | Get suggestions | Expands panel with 2–3 suggestion cards (title, sector, rationale, reduction, year) |
+| 7.4 | No API key | Yellow "Demo mode" badge shown, keyword-based suggestions generated |
+| 7.5 | Add this action | Navigates to `/actions/new` with form pre-filled and green banner |
+| 7.6 | Duplicate suggestion title | Inline error on save, form stays filled |
+| 7.7 | Dismiss | Panel closes, banner returns to collapsed state |
+
+### 8. Edge Cases
+
+| # | Scenario | Expected |
+|---|----------|----------|
+| 8.1 | Zero actions | Progress 0%, chart flat, sector breakdown empty, suggestion banner shown if off-track |
+| 8.2 | Reductions exceed baseline | Progress bar capped at 100%, on-track green |
+| 8.3 | Target year = current year | yearsLeft = 1, almost certainly off-track |
+| 8.4 | Non-existent city | `/cities/9999` → 404 |
+| 8.5 | Non-existent action edit | `/admin/cities/1/actions/9999/edit` → 404 |
 
 ### Known Limitations
 
